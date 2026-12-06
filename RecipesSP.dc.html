@@ -14,6 +14,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Zen+Old+Mincho:wght@400;500;600;700&amp;family=Zen+Kurenaido&amp;display=swap" rel="stylesheet">
 <style>
 body{margin:0;background:#efe6d2}
+html{overscroll-behavior-y:none}
 a{color:#2f2413;text-decoration:none}
 a:hover{color:#6b5c3e}
 a:focus-visible,button:focus-visible{outline:2px solid #3d3119;outline-offset:3px}
@@ -23,6 +24,15 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none}
 @keyframes tk-in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @media (max-width: 359px){.rs-intro{font-size:13.5px !important}.rs-head{font-size:17px !important}.rs-title{font-size:13px !important}.rs-meta{gap:6px !important;font-size:10.5px !important}.rs-meta span{white-space:nowrap}}
 @media (min-width: 600px){.rs-grid{grid-template-columns:repeat(3, minmax(0, 1fr)) !important}}
+.rc-card{transition:background-color .3s ease}
+.rc-card img{transition:transform .5s ease}
+.rc-card h3{transition:color .3s ease}
+@media (hover: hover){
+.rc-tab[aria-pressed="false"]:hover{background:#efe6d2 !important;border-color:#6b5c3e !important}
+.rc-card:hover{background:#f5ecd9 !important}
+.rc-card:hover img{transform:scale(1.05)}
+.rc-card:hover h3{color:#6b5c3e}
+}
 @media (prefers-reduced-motion: reduce){*{animation-duration:.01ms !important;transition-duration:.01ms !important}}
 </style>
 </helmet>
@@ -46,17 +56,11 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none}
     </header>
 
     <!-- ページタイトル -->
-    <div style="position:absolute;z-index:3;left:0;right:0;top:112px;display:flex;justify-content:center;align-items:flex-start;gap:28px">
-      <p style="margin:56px 0 0;writing-mode:vertical-rl;font-size:17px;font-weight:500;line-height:1.9;letter-spacing:.24em;color:#fff;text-shadow:0 1px 14px #2A4B23">畑の恵みを、<br>食卓へ。</p>
+    <div style="position:absolute;z-index:3;left:0;right:0;top:112px;display:flex;flex-direction:column;align-items:center;gap:18px">
       <div style="display:flex;writing-mode:vertical-rl;background:#fff;color:#14100a;border:1px solid #14100a;padding:22px 13px 28px">
         <h1 style="margin:0;font-size:34px;font-weight:700;letter-spacing:.18em;line-height:1">レシピ</h1>
       </div>
     </div>
-  </section>
-
-  <!-- 導入文 -->
-  <section style="background:#efe6d2;padding:52px 26px 56px">
-    <p class="rs-intro" style="margin:0;font-family:'Zen Kurenaido','Zen Old Mincho',serif;font-size:15px;line-height:2.3;letter-spacing:.05em;color:#3d3119;text-align:center;text-wrap:pretty">土の子ファームの野菜を使った<br>やさしくておいしいレシピをご紹介します。<br>旬の野菜を、もっと身近に、もっとおいしく。</p>
   </section>
 
   <!-- メニュー（TOPと同じ全面の暗幕） -->
@@ -71,7 +75,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none}
         <li><a href="土の子FARM%20SP.dc.html#about" style="font-size:19px;letter-spacing:.14em;color:#fff">私たちについて</a></li>
         <li><a href="土の子FARM%20SP.dc.html#vegetables" style="font-size:19px;letter-spacing:.14em;color:#fff">野菜づくり</a></li>
         <li><a href="#" aria-current="page" style="font-size:19px;letter-spacing:.14em;color:#fff;border-bottom:1px solid #fff;padding-bottom:6px">レシピ</a></li>
-        <li><a href="土の子FARM%20SP.dc.html#news" style="font-size:19px;letter-spacing:.14em;color:#fff">お知らせ</a></li>
+        <li><a href="BlogSP.dc.html" style="font-size:19px;letter-spacing:.14em;color:#fff">応援ブログ</a></li>
         <li><a href="土の子FARM%20SP.dc.html#contact" style="font-size:19px;letter-spacing:.14em;color:#fff">お問い合わせ</a></li>
       </ul>
     </nav>
@@ -88,15 +92,15 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none}
     <div style="margin-top:20px;display:flex;flex-direction:column;gap:8px">
       <div style="display:grid;grid-template-columns:repeat(5, minmax(0, 1fr));gap:6px">
         <sc-for list="{{ seasonTabs }}" as="t" hint-placeholder-count="5">
-          <button type="button" onClick="{{ t.pick }}" aria-pressed="{{ t.pressed }}" style="{{ t.style }}">{{ t.label }}</button>
+          <button type="button" onClick="{{ t.pick }}" aria-pressed="{{ t.pressed }}" class="rc-tab" style="{{ t.style }}">{{ t.label }}</button>
         </sc-for>
       </div>
       <div style="display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:6px">
         <sc-for list="{{ catTabsA }}" as="t" hint-placeholder-count="4">
-          <button type="button" onClick="{{ t.pick }}" aria-pressed="{{ t.pressed }}" style="{{ t.style }}">{{ t.label }}</button>
+          <button type="button" onClick="{{ t.pick }}" aria-pressed="{{ t.pressed }}" class="rc-tab" style="{{ t.style }}">{{ t.label }}</button>
         </sc-for>
         <sc-for list="{{ catTabsB }}" as="t" hint-placeholder-count="2">
-          <button type="button" onClick="{{ t.pick }}" aria-pressed="{{ t.pressed }}" style="{{ t.style }}">{{ t.label }}</button>
+          <button type="button" onClick="{{ t.pick }}" aria-pressed="{{ t.pressed }}" class="rc-tab" style="{{ t.style }}">{{ t.label }}</button>
         </sc-for>
       </div>
     </div>
@@ -104,7 +108,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none}
 
   <!-- レシピ一覧（TOPのレシピ欄と同じ、白地に墨の枠） -->
   <section aria-label="レシピ一覧" style="position:relative;z-index:2;padding:32px 18px 0">
-    <div style="background:#ffffff;border:1px solid #14100a;padding:20px 12px 8px">
+    <div style="background:#ffffff;padding:20px 12px 8px">
       <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0 0 16px;padding:0 4px">
         <h2 class="rs-head" style="margin:0;font-size:19px;font-weight:500;letter-spacing:.06em;color:#14100a">{{ filterLabel }}</h2>
         <span style="font-size:11px;letter-spacing:.2em;color:#6b5c3e;white-space:nowrap">{{ countLabel }}</span>
@@ -112,12 +116,12 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none}
 
       <div class="rs-grid" style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:12px 10px">
         <sc-for list="{{ recipes }}" as="r" hint-placeholder-count="8">
-          <a href="#" onClick="{{ r.open }}" aria-haspopup="dialog" style="display:flex;flex-direction:column;background:#fdfaf2;border:1px solid rgba(107,92,62,.22);border-radius:2px;padding:8px 8px 12px;color:#2f2413;animation:tk-in .6s ease both">
+          <a href="#" onClick="{{ r.open }}" aria-haspopup="dialog" class="rc-card" style="display:flex;flex-direction:column;background:#fdfaf2;border-radius:2px;padding:8px 8px 12px;color:#2f2413;animation:tk-in .6s ease both">
             <div style="{{ r.thumbStyle }}">
               <img src="{{ r.img }}" alt="{{ r.title }}" style="{{ r.imgStyle }}">
             </div>
             <span style="align-self:flex-start;margin:10px 0 0;font-size:10.5px;letter-spacing:.14em;color:#6b5c3e;border:1px solid #c9b892;border-radius:999px;padding:3px 10px">{{ r.cat }}</span>
-            <h3 class="rs-title" style="margin:8px 2px 10px;font-size:14.5px;font-weight:500;line-height:1.6;letter-spacing:.03em;white-space:pre-line;min-height:46px">{{ r.title }}</h3>
+            <h3 class="rs-title" style="margin:8px 2px 10px;font-size:14.5px;font-weight:500;line-height:1.6;letter-spacing:.03em;min-height:46px"><span style="display:inline-block">{{ r.t1 }}</span><span style="display:inline-block">{{ r.t2 }}</span></h3>
             <div class="rs-meta" style="display:flex;align-items:center;gap:10px;padding:0 2px;margin-top:auto;font-size:11px;letter-spacing:.06em;color:#5c4f34">
               <span style="display:inline-flex;align-items:center;gap:4px">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>{{ r.time }}
@@ -162,8 +166,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none}
   <footer style="position:relative;z-index:2;margin-top:auto;background:#14100a;color:#efe6d2;padding:100px 26px 44px">
     <div style="display:flex;flex-direction:column;gap:48px">
       <div style="display:flex;flex-direction:column;gap:18px">
-        <img src="recipe-assets/logo-white.webp" alt="土の子ファーム" style="display:block;width:48px;height:48px;object-fit:contain">
-        <p style="margin:0;font-size:13px;line-height:2;letter-spacing:.06em;color:#c8bb9e;text-wrap:pretty">土に育てられた野菜を、そのままの姿でお届けします。</p>
+        <img src="recipe-assets/logo-white.webp" alt="土の子ファーム" style="display:block;width:120px;height:120px;object-fit:contain">
       </div>
 
       <nav aria-label="サイトマップ" style="display:flex;flex-direction:column;gap:14px">
@@ -172,7 +175,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none}
           <li><a href="土の子FARM%20SP.dc.html#about" style="font-size:13.5px;letter-spacing:.1em;color:#efe6d2">私たちについて</a></li>
           <li><a href="土の子FARM%20SP.dc.html#recipe" style="font-size:13.5px;letter-spacing:.1em;color:#efe6d2">旬の野菜</a></li>
           <li><a href="#" aria-current="page" style="font-size:13.5px;letter-spacing:.1em;color:#efe6d2">レシピ</a></li>
-          <li><a href="土の子FARM%20SP.dc.html#news" style="font-size:13.5px;letter-spacing:.1em;color:#efe6d2">お知らせ</a></li>
+          <li><a href="土の子FARM%20SP.dc.html#news" style="font-size:13.5px;letter-spacing:.1em;color:#efe6d2">応援ブログ</a></li>
           <li><a href="土の子FARM%20SP.dc.html#about-farm" style="font-size:13.5px;letter-spacing:.1em;color:#efe6d2">農園とアクセス</a></li>
         </ul>
       </nav>
@@ -194,7 +197,6 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none}
         <small style="font-size:11px;letter-spacing:.14em;color:#8a7a5c">© 2026 土の子ファーム</small>
         <div style="display:flex;gap:22px">
           <a href="#" style="font-size:11px;letter-spacing:.16em;color:#c8bb9e">プライバシーポリシー</a>
-          <a href="#" style="font-size:11px;letter-spacing:.16em;color:#c8bb9e">Instagram</a>
         </div>
       </div>
     </div>
@@ -323,6 +325,8 @@ class Component extends DCLogic {
     const list = all.slice(0, shown).map((r) => ({
       ...r,
       open: (e) => { if (e) e.preventDefault(); this.setState({ open: r }); },
+      t1: r.title.split("\n")[0],
+      t2: r.title.split("\n").slice(1).join(""),
       thumbStyle: "position:relative;aspect-ratio:4 / 3;overflow:hidden;background:" + r.tint,
       imgStyle: r.photo
         ? "position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover"

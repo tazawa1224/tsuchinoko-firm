@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>色調整ツール（作業用）</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; display: flex; height: 100vh; font: 13px/1.45 -apple-system, "Hiragino Sans", sans-serif; background: #ececec; color: #222; }
+  #stage { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  #bar { display: flex; gap: 8px; align-items: center; padding: 8px 12px; background: #fff; border-bottom: 1px solid #ddd; flex-wrap: wrap; }
+  #wrap { flex: 1; overflow: auto; display: flex; justify-content: center; padding: 16px; }
+  iframe { border: 0; background: #fff; box-shadow: 0 0 0 1px #bbb, 0 4px 16px rgba(0,0,0,.1); height: 100%; flex: none; }
+  #panel { width: 360px; background: #fff; border-left: 1px solid #ddd; display: flex; flex-direction: column; min-height: 0; }
+  #panel h3 { margin: 0; padding: 10px 12px 6px; font-size: 12px; color: #666; font-weight: 600; }
+  #sel { border-bottom: 1px solid #eee; padding-bottom: 8px; }
+  #selBody { padding: 0 12px; color: #888; }
+  #list { flex: 1; overflow: auto; border-bottom: 1px solid #eee; }
+  .row { display: flex; align-items: center; gap: 8px; padding: 5px 12px; }
+  .row:hover { background: #f5f7fb; }
+  .row.changed { background: #fff8e6; }
+  .row input[type=color] { width: 34px; height: 26px; padding: 0; border: 1px solid #ccc; border-radius: 4px; background: none; cursor: pointer; flex: none; }
+  .row input[type=text] { width: 76px; font: 12px ui-monospace, Menlo, monospace; padding: 3px 5px; border: 1px solid #ccc; border-radius: 4px; }
+  .orig { width: 14px; height: 14px; border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.2); flex: none; }
+  .meta { flex: 1; font-size: 11px; color: #777; min-width: 0; }
+  .meta b { font: 11px ui-monospace, Menlo, monospace; color: #444; font-weight: 500; }
+  button, select { font: inherit; padding: 4px 9px; border: 1px solid #ccc; border-radius: 5px; background: #fff; cursor: pointer; }
+  button:hover { background: #f3f3f3; }
+  button.on { background: #2563eb; color: #fff; border-color: #2563eb; }
+  .x { padding: 2px 6px; font-size: 11px; color: #999; border-color: transparent; }
+  #out { padding: 8px 12px 12px; }
+  #out textarea { width: 100%; height: 130px; font: 11px/1.5 ui-monospace, Menlo, monospace; border: 1px solid #ccc; border-radius: 5px; padding: 6px; resize: vertical; }
+  .btns { display: flex; gap: 6px; margin-top: 6px; }
+  .hint { color: #999; font-size: 11px; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="bar">
+    <select id="page"></select>
+    <select id="width">
+      <option value="390">SP 390px</option>
+      <option value="768">タブレット 768px</option>
+      <option value="1280">PC 1280px</option>
+      <option value="100%">幅いっぱい</option>
+    </select>
+    <button id="pick">要素を選ぶ</button>
+    <button id="rescan">再スキャン</button>
+    <span class="hint">色の行にマウスを乗せると、その色の使用箇所が赤枠で光ります</span>
+  </div>
+  <div id="wrap"><iframe id="frame"></iframe></div>
+</div>
+
+<div id="panel">
+  <div id="sel">
+    <h3>選んだ要素だけ変える</h3>
+    <div id="selBody">「要素を選ぶ」を押してページ内をクリック</div>
+  </div>
+  <h3>ページ内の色（変えると同じ色の箇所すべてに反映）</h3>
+  <div id="list"></div>
+  <div id="out">
+    <h3 style="padding:0 0 6px">変更内容（これを Claude に貼り付け）</h3>
+    <textarea id="result" readonly></textarea>
+    <div class="btns">
+      <button id="copy">コピー</button>
+      <button id="reset">すべて元に戻す</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const PAGES = ['土の子FARM SP.dc.html', 'RecipesSP.dc.html', 'RecipesPC.dc.html', 'RecipeModal.dc.html', 'BlogSP.dc.html', 'BlogPC.dc.html', 'BlogModal.dc.html'];
+const PROPS = ['color', 'background-color', 'border-top-color', 'border-right-color', 'border-bottom-color', 'border-left-color', 'outline-color', 'text-decoration-color', 'fill', 'stroke'];
+const ROLE = { 'color': '文字', 'background-color': '背景', 'fill': '塗り', 'stroke': '線', 'outline-color': '枠', 'text-decoration-color': '下線' };
+const role = p => ROLE[p] || '枠線';
+const $ = id => document.getElementById(id);
+const frame = $('frame');
+
+let doc = null;
+let entries = [];            // {el, prop, hex, a}
+let applied = new Map();     // el -> {prop: {v, p}}  元のインライン値
+let state = { global: {}, elem: {} };  // global: origHex -> newHex / elem: path -> {prop: newHex}
+let selected = null, picking = false, observer = null, rescanTimer = null;
+
+// ---------- 色ユーティリティ ----------
+function parse(c) {
+  const m = c && c.match(/rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?/);
+  if (!m) return null;
+  let a = m[4] === undefined ? 1 : (m[4].endsWith('%') ? parseFloat(m[4]) / 100 : parseFloat(m[4]));
+  const hex = '#' + [m[1], m[2], m[3]].map(v => Math.round(+v).toString(16).padStart(2, '0')).join('');
+  return { hex, a };
+}
+function withAlpha(hex, a) {
+  if (a >= 1) return hex;
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${+a.toFixed(3)})`;
+}
+const normHex = v => {
+  v = v.trim().toLowerCase();
+  if (/^#?[0-9a-f]{3}$/.test(v)) v = v.replace('#', '').split('').map(c => c + c).join('');
+  v = v.replace('#', '');
+  return /^[0-9a-f]{6}$/.test(v) ? '#' + v : null;
+};
+
+// ---------- 要素の識別 ----------
+function path(el) {
+  const parts = [];
+  while (el && el !== doc.body && el.parentElement) {
+    parts.unshift(el.tagName.toLowerCase() + ':nth-child(' + (Array.prototype.indexOf.call(el.parentElement.children, el) + 1) + ')');
+    el = el.parentElement;
+  }
+  return 'body>' + parts.join('>');
+}
+function describe(el) {
+  let s = '<' + el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + '>';
+  const t = (el.textContent || '').replace(/\s+/g, ' ').trim();
+  if (t) s += '「' + (t.length > 18 ? t.slice(0, 18) + '…' : t) + '」';
+  return s;
+}
+const ownText = el => Array.prototype.some.call(el.childNodes, n => n.nodeType === 3 && n.textContent.trim());
+
+// ---------- 上書きの適用と解除 ----------
+function restoreAll() {
+  applied.forEach((props, el) => {
+    for (const p in props) {
+      const o = props[p];
+      if (o.v) el.style.setProperty(p, o.v, o.p); else el.style.removeProperty(p);
+    }
+  });
+  applied.clear();
+}
+function scan() {
+  entries = [];
+  if (!doc || !doc.body) return;
+  for (const el of doc.body.querySelectorAll('*')) {
+    if (el.closest('[data-ct-overlay]') || /^(SCRIPT|STYLE|LINK|META|TEMPLATE|HELMET)$/.test(el.tagName)) continue;
+    const cs = doc.defaultView.getComputedStyle(el);
+    if (cs.display === 'none') continue;
+    const isSvg = el instanceof doc.defaultView.SVGElement;
+    for (const prop of PROPS) {
+      if (prop === 'color' && !ownText(el)) continue;
+      if (prop.startsWith('border-')) { const side = prop.split('-')[1]; if (cs['border-' + side + '-style'] === 'none' || parseFloat(cs['border-' + side + '-width']) === 0) continue; }
+      if (prop === 'outline-color' && (cs.outlineStyle === 'none' || parseFloat(cs.outlineWidth) === 0)) continue;
+      if (prop === 'text-decoration-color' && !/underline|overline|line-through/.test(cs.textDecorationLine)) continue;
+      if ((prop === 'fill' || prop === 'stroke') && !isSvg) continue;
+      const c = parse(cs.getPropertyValue(prop));
+      if (!c || c.a === 0) continue;
+      entries.push({ el, prop, hex: c.hex, a: c.a });
+    }
+  }
+}
+function apply() {
+  restoreAll();
+  const pathCache = new Map();
+  for (const e of entries) {
+    let p = pathCache.get(e.el);
+    if (!p) { p = path(e.el); pathCache.set(e.el, p); }
+    const target = (state.elem[p] && state.elem[p][e.prop]) || state.global[e.hex];
+    if (!target) continue;
+    let rec = applied.get(e.el);
+    if (!rec) applied.set(e.el, rec = {});
+    if (!rec[e.prop]) rec[e.prop] = { v: e.el.style.getPropertyValue(e.prop), p: e.el.style.getPropertyPriority(e.prop) };
+    e.el.style.setProperty(e.prop, withAlpha(target, e.a), 'important');
+  }
+  save();
+  renderResult();
+}
+function rescan() {
+  if (!doc) return;
+  if (observer) observer.disconnect();
+  restoreAll();
+  scan();
+  apply();
+  renderList();
+  if (selected && selected.isConnected) renderSelected(); else { selected = null; renderSelected(); }
+  observe();
+}
+function observe() {
+  observer = new doc.defaultView.MutationObserver(muts => {
+    if (muts.every(m => [...m.addedNodes, ...m.removedNodes].every(n => n.nodeType === 1 && n.hasAttribute && n.hasAttribute('data-ct-overlay')))) return;
+    clearTimeout(rescanTimer);
+    rescanTimer = setTimeout(rescan, 400);
+  });
+  observer.observe(doc.body, { childList: true, subtree: true });
+}
+
+// ---------- 保存 ----------
+const key = () => 'color-tuner:' + $('page').value;
+function save() { localStorage.setItem(key(), JSON.stringify(state)); }
+function load() { try { state = JSON.parse(localStorage.getItem(key())) || { global: {}, elem: {} }; } catch (_) { state = { global: {}, elem: {} }; } }
+
+// ---------- 赤枠ハイライト ----------
+function highlight(els) {
+  clearHighlight();
+  if (!doc) return;
+  const layer = doc.createElement('div');
+  layer.setAttribute('data-ct-overlay', '');
+  layer.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2147483647';
+  els.slice(0, 300).forEach(el => {
+    const r = el.getBoundingClientRect();
+    if (!r.width && !r.height) return;
+    const b = doc.createElement('div');
+    b.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;outline:2px solid #ff2d55;outline-offset:-1px;background:rgba(255,45,85,.08)`;
+    layer.appendChild(b);
+  });
+  doc.body.appendChild(layer);
+}
+function clearHighlight() { if (doc) doc.querySelectorAll('[data-ct-overlay]').forEach(n => n.remove()); }
+
+// ---------- パネル描画 ----------
+function colorRow(origHex, current, metaHtml, onChange, onReset, onHover) {
+  const row = document.createElement('div');
+  row.className = 'row' + (current !== origHex ? ' changed' : '');
+  row.innerHTML = `<span class="orig" title="元の色 ${origHex}" style="background:${origHex}"></span>
+    <input type="color" value="${current}"><input type="text" value="${current}">
+    <span class="meta">${metaHtml}</span>${current !== origHex ? '<button class="x" title="元に戻す">↺</button>' : ''}`;
+  const [picker, text] = row.querySelectorAll('input');
+  picker.addEventListener('input', () => { text.value = picker.value; onChange(picker.value); row.classList.toggle('changed', picker.value !== origHex); });
+  picker.addEventListener('change', renderAll);
+  text.addEventListener('change', () => { const h = normHex(text.value); if (h) { picker.value = h; onChange(h); renderAll(); } else text.value = picker.value; });
+  const x = row.querySelector('.x'); if (x) x.addEventListener('click', () => { onReset(); renderAll(); });
+  if (onHover) { row.addEventListener('mouseenter', onHover); row.addEventListener('mouseleave', clearHighlight); }
+  return row;
+}
+function renderList() {
+  const groups = new Map();
+  for (const e of entries) {
+    if (!groups.has(e.hex)) groups.set(e.hex, []);
+    groups.get(e.hex).push(e);
+  }
+  const list = $('list');
+  list.innerHTML = '';
+  [...groups.entries()].sort((a, b) => b[1].length - a[1].length).forEach(([hex, es]) => {
+    const roles = {};
+    es.forEach(e => roles[role(e.prop)] = (roles[role(e.prop)] || 0) + 1);
+    const alphas = [...new Set(es.filter(e => e.a < 1).map(e => e.a))];
+    const meta = `<b>${hex}</b> ${es.length}箇所<br>` + Object.entries(roles).map(([k, v]) => k + v).join(' / ') + (alphas.length ? '（透明度つき含む）' : '');
+    list.appendChild(colorRow(hex, state.global[hex] || hex, meta,
+      v => { if (v === hex) delete state.global[hex]; else state.global[hex] = v; apply(); },
+      () => { delete state.global[hex]; apply(); },
+      () => highlight([...new Set(es.map(e => e.el))])));
+  });
+  if (!groups.size) list.innerHTML = '<div class="row hint">色が見つかりません。読み込み中なら「再スキャン」を押してください。</div>';
+}
+function renderSelected() {
+  const body = $('selBody');
+  if (!selected) { body.innerHTML = '「要素を選ぶ」を押してページ内をクリック'; return; }
+  const p = path(selected);
+  body.innerHTML = `<div style="color:#333;margin-bottom:4px">${describe(selected).replace(/</g, '&lt;')}</div>`;
+  const mine = entries.filter(e => e.el === selected);
+  if (!mine.length) body.insertAdjacentHTML('beforeend', '<div>この要素自身に色の指定がありません。<button id="parent">親要素を選ぶ</button></div>');
+  mine.forEach(e => {
+    const cur = (state.elem[p] && state.elem[p][e.prop]) || state.global[e.hex] || e.hex;
+    const isOwn = !!(state.elem[p] && state.elem[p][e.prop]);
+    const r = colorRow(e.hex, cur, `${role(e.prop)}（${e.prop}）${isOwn ? '<br>この要素だけ変更中' : ''}`,
+      v => { (state.elem[p] = state.elem[p] || {})[e.prop] = v; apply(); },
+      () => { if (state.elem[p]) { delete state.elem[p][e.prop]; if (!Object.keys(state.elem[p]).length) delete state.elem[p]; } apply(); });
+    r.style.padding = '4px 0';
+    body.appendChild(r);
+  });
+  if (mine.length) body.insertAdjacentHTML('beforeend', '<button id="parent" style="margin-top:4px">親要素を選ぶ</button>');
+  const pb = $('parent');
+  if (pb) pb.onclick = () => { if (selected.parentElement && selected.parentElement !== doc.body) { selected = selected.parentElement; renderSelected(); highlight([selected]); } };
+}
+function renderResult() {
+  const lines = [];
+  const counts = {};
+  entries.forEach(e => counts[e.hex] = (counts[e.hex] || 0) + 1);
+  const g = Object.entries(state.global);
+  if (g.length) {
+    lines.push('【全体の置き換え】' + $('page').value);
+    g.forEach(([o, n]) => lines.push(`${o} → ${n}（${counts[o] || 0}箇所）`));
+  }
+  const elems = Object.entries(state.elem);
+  if (elems.length) {
+    lines.push('【個別の変更】');
+    elems.forEach(([p, props]) => {
+      const el = doc && doc.querySelector(p);
+      for (const prop in props) {
+        const e = entries.find(x => x.el === el && x.prop === prop);
+        lines.push(`${el ? describe(el) : p} ${prop}: ${e ? e.hex : '?'} → ${props[prop]}`);
+      }
+    });
+  }
+  $('result').value = lines.join('\n') || '（まだ変更はありません）';
+}
+function renderAll() { renderList(); renderSelected(); renderResult(); }
+
+// ---------- 要素選択モード ----------
+function onOver(ev) { if (picking) highlight([ev.target]); }
+function onClick(ev) {
+  if (!picking) return;
+  ev.preventDefault(); ev.stopPropagation();
+  selected = ev.target;
+  setPicking(false);
+  renderSelected();
+  highlight([selected]);
+}
+function setPicking(on) { picking = on; $('pick').classList.toggle('on', on); $('pick').textContent = on ? 'クリックで選択中…' : '要素を選ぶ'; if (!on) clearHighlight(); }
+
+// ---------- 読み込み ----------
+function loadPage() {
+  load();
+  selected = null;
+  doc = null;
+  frame.src = './' + encodeURI($('page').value);
+  history.replaceState(null, '', '?page=' + encodeURIComponent($('page').value) + '&w=' + encodeURIComponent($('width').value));
+}
+frame.addEventListener('load', () => {
+  doc = frame.contentDocument;
+  doc.addEventListener('mouseover', onOver, true);
+  doc.addEventListener('click', onClick, true);
+  doc.addEventListener('mouseleave', () => picking && clearHighlight());
+  setTimeout(rescan, 600);   // 描画スクリプトの完了を待つ
+});
+function setWidth() { const w = $('width').value; frame.style.width = w.endsWith('%') ? w : w + 'px'; }
+
+PAGES.forEach(p => $('page').add(new Option(p, p)));
+const qs = new URLSearchParams(location.search);
+if (qs.get('page') && PAGES.includes(qs.get('page'))) $('page').value = qs.get('page');
+if (qs.get('w')) $('width').value = qs.get('w');
+$('page').onchange = loadPage;
+$('width').onchange = () => { setWidth(); history.replaceState(null, '', '?page=' + encodeURIComponent($('page').value) + '&w=' + encodeURIComponent($('width').value)); };
+$('pick').onclick = () => setPicking(!picking);
+$('rescan').onclick = rescan;
+$('copy').onclick = () => { $('result').select(); navigator.clipboard.writeText($('result').value).catch(() => document.execCommand('copy')); $('copy').textContent = 'コピーしました'; setTimeout(() => $('copy').textContent = 'コピー', 1200); };
+$('reset').onclick = () => { state = { global: {}, elem: {} }; apply(); renderAll(); };
+setWidth();
+loadPage();
+</script>
+</body>
+</html>

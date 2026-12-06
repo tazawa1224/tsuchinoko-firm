@@ -14,6 +14,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Zen+Old+Mincho:wght@400;500;600;700&amp;family=Zen+Kurenaido&amp;display=swap" rel="stylesheet">
 <style>
 body{margin:0;background:#efe6d2}
+html{overscroll-behavior-y:none}
 a{color:#2f2413;text-decoration:none}
 a:hover{color:#6b5c3e}
 a:focus-visible,button:focus-visible{outline:2px solid #3d3119;outline-offset:3px}
@@ -22,6 +23,15 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none}
 @keyframes tk-in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @media (max-width: 359px){.bs-intro{font-size:13.5px !important}.bs-head{font-size:17px !important}}
 @media (min-width: 600px){.bs-grid{grid-template-columns:repeat(2, minmax(0, 1fr)) !important}}
+.bc-card{transition:background-color .3s ease}
+.bc-card img{transition:transform .5s ease}
+.bc-card h3{transition:color .3s ease}
+@media (hover: hover){
+.bc-tab[aria-pressed="false"]:hover{background:#efe6d2 !important;border-color:#6b5c3e !important}
+.bc-card:hover{background:#f5ecd9 !important}
+.bc-card:hover img{transform:scale(1.05)}
+.bc-card:hover h3{color:#6b5c3e}
+}
 @media (prefers-reduced-motion: reduce){*{animation-duration:.01ms !important;transition-duration:.01ms !important}}
 </style>
 </helmet>
@@ -45,17 +55,11 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none}
     </header>
 
     <!-- ページタイトル -->
-    <div style="position:absolute;z-index:3;left:0;right:0;top:112px;display:flex;justify-content:center;align-items:flex-start;gap:28px">
-      <p style="margin:56px 0 0;writing-mode:vertical-rl;font-size:17px;font-weight:500;line-height:1.9;letter-spacing:.24em;color:#fff;text-shadow:0 1px 14px #2A4B23">畑の毎日を、<br>お届けします。</p>
+    <div style="position:absolute;z-index:3;left:0;right:0;top:112px;display:flex;flex-direction:column;align-items:center">
       <div style="display:flex;writing-mode:vertical-rl;background:#fff;color:#14100a;border:1px solid #14100a;padding:22px 13px 28px">
         <h1 style="margin:0;font-size:34px;font-weight:700;letter-spacing:.18em;line-height:1">農園ブログ</h1>
       </div>
     </div>
-  </section>
-
-  <!-- 導入文 -->
-  <section style="background:#efe6d2;padding:52px 26px 56px">
-    <p class="bs-intro" style="margin:0;font-family:'Zen Kurenaido','Zen Old Mincho',serif;font-size:15px;line-height:2.3;letter-spacing:.05em;color:#3d3119;text-align:center;text-wrap:pretty">畑の様子やイベントのご案内、<br>直売所からのお知らせを綴っています。<br>土の子ファームの毎日をご覧ください。</p>
   </section>
 
   <!-- メニュー（TOPと同じ全面の暗幕） -->
@@ -70,7 +74,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none}
         <li><a href="土の子FARM%20SP.dc.html#about" style="font-size:19px;letter-spacing:.14em;color:#fff">私たちについて</a></li>
         <li><a href="土の子FARM%20SP.dc.html#vegetables" style="font-size:19px;letter-spacing:.14em;color:#fff">野菜づくり</a></li>
         <li><a href="RecipesSP.dc.html" style="font-size:19px;letter-spacing:.14em;color:#fff">レシピ</a></li>
-        <li><a href="#" onClick="{{ toggleMenu }}" aria-current="page" style="font-size:19px;letter-spacing:.14em;color:#fff;border-bottom:1px solid #fff;padding-bottom:6px">お知らせ</a></li>
+        <li><a href="#" onClick="{{ toggleMenu }}" aria-current="page" style="font-size:19px;letter-spacing:.14em;color:#fff;border-bottom:1px solid #fff;padding-bottom:6px">応援ブログ</a></li>
         <li><a href="土の子FARM%20SP.dc.html#contact" style="font-size:19px;letter-spacing:.14em;color:#fff">お問い合わせ</a></li>
       </ul>
     </nav>
@@ -86,14 +90,14 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none}
 
     <div style="margin-top:20px;display:grid;grid-template-columns:repeat(5, minmax(0, 1fr));gap:6px">
       <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="5">
-        <button type="button" onClick="{{ t.pick }}" aria-pressed="{{ t.pressed }}" style="{{ t.style }}">{{ t.label }}</button>
+        <button type="button" onClick="{{ t.pick }}" aria-pressed="{{ t.pressed }}" class="bc-tab" style="{{ t.style }}">{{ t.label }}</button>
       </sc-for>
     </div>
   </section>
 
   <!-- 記事一覧（レシピ一覧と同じ、白地に墨の枠） -->
   <section aria-label="記事一覧" style="position:relative;z-index:2;padding:32px 18px 0">
-    <div style="background:#ffffff;border:1px solid #14100a;padding:20px 12px 20px">
+    <div style="background:#ffffff;padding:20px 12px 20px">
       <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0 0 16px;padding:0 4px">
         <h2 class="bs-head" style="margin:0;font-size:19px;font-weight:500;letter-spacing:.06em;color:#14100a">{{ filterLabel }}</h2>
         <span style="font-size:11px;letter-spacing:.2em;color:#6b5c3e;white-space:nowrap">{{ countLabel }}</span>
@@ -101,7 +105,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none}
 
       <div class="bs-grid" style="display:grid;grid-template-columns:minmax(0, 1fr);gap:14px 12px">
         <sc-for list="{{ posts }}" as="p" hint-placeholder-count="5">
-          <a href="{{ p.href }}" onClick="{{ p.open }}" aria-haspopup="dialog" style="display:flex;flex-direction:column;background:#fdfaf2;border:1px solid rgba(107,92,62,.22);border-radius:2px;padding:16px 16px 18px;color:#2f2413;animation:tk-in .6s ease both">
+          <a href="{{ p.href }}" onClick="{{ p.open }}" aria-haspopup="dialog" class="bc-card" style="display:flex;flex-direction:column;background:#fdfaf2;border-radius:2px;padding:16px 16px 18px;color:#2f2413;animation:tk-in .6s ease both">
             <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 14px">
               <time datetime="{{ p.iso }}" style="display:flex;align-items:baseline;gap:8px">
                 <span style="font-size:11.5px;letter-spacing:.1em;color:#8a7a5c">{{ p.year }}</span>
@@ -136,8 +140,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none}
   <footer style="position:relative;z-index:2;margin-top:auto;background:#14100a;color:#efe6d2;padding:100px 26px 44px">
     <div style="display:flex;flex-direction:column;gap:48px">
       <div style="display:flex;flex-direction:column;gap:18px">
-        <img src="recipe-assets/logo-white.webp" alt="土の子ファーム" style="display:block;width:48px;height:48px;object-fit:contain">
-        <p style="margin:0;font-size:13px;line-height:2;letter-spacing:.06em;color:#c8bb9e;text-wrap:pretty">土に育てられた野菜を、そのままの姿でお届けします。</p>
+        <img src="recipe-assets/logo-white.webp" alt="土の子ファーム" style="display:block;width:120px;height:120px;object-fit:contain">
       </div>
 
       <nav aria-label="サイトマップ" style="display:flex;flex-direction:column;gap:14px">
@@ -168,7 +171,6 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none}
         <small style="font-size:11px;letter-spacing:.14em;color:#8a7a5c">© 2026 土の子ファーム</small>
         <div style="display:flex;gap:22px">
           <a href="#" style="font-size:11px;letter-spacing:.16em;color:#c8bb9e">プライバシーポリシー</a>
-          <a href="#" style="font-size:11px;letter-spacing:.16em;color:#c8bb9e">Instagram</a>
         </div>
       </div>
     </div>
