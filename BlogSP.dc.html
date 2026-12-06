@@ -74,7 +74,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none}
         <li><a href="土の子FARM%20SP.dc.html#about" style="font-size:19px;letter-spacing:.14em;color:#fff">私たちについて</a></li>
         <li><a href="土の子FARM%20SP.dc.html#vegetables" style="font-size:19px;letter-spacing:.14em;color:#fff">野菜づくり</a></li>
         <li><a href="RecipesSP.dc.html" style="font-size:19px;letter-spacing:.14em;color:#fff">レシピ</a></li>
-        <li><a href="#" onClick="{{ toggleMenu }}" aria-current="page" style="font-size:19px;letter-spacing:.14em;color:#fff;border-bottom:1px solid #fff;padding-bottom:6px">応援ブログ</a></li>
+        <li><a href="#" onClick="{{ toggleMenu }}" aria-current="page" style="font-size:19px;letter-spacing:.14em;color:#fff;border-bottom:1px solid #fff;padding-bottom:6px">農園ブログ</a></li>
         <li><a href="土の子FARM%20SP.dc.html#contact" style="font-size:19px;letter-spacing:.14em;color:#fff">お問い合わせ</a></li>
       </ul>
     </nav>
@@ -137,41 +137,46 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none}
   </div>
 
   <!-- フッター（TOPと同じ） -->
-  <footer style="position:relative;z-index:2;margin-top:auto;background:#14100a;color:#efe6d2;padding:100px 26px 44px">
-    <div style="display:flex;flex-direction:column;gap:48px">
-      <div style="display:flex;flex-direction:column;gap:18px">
-        <img src="recipe-assets/logo-white.webp" alt="土の子ファーム" style="display:block;width:120px;height:120px;object-fit:contain">
-      </div>
-
-      <nav aria-label="サイトマップ" style="display:flex;flex-direction:column;gap:14px">
-        <span style="font-size:11px;font-weight:700;letter-spacing:.22em;color:#8a7a5c">サイトマップ</span>
-        <ul style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px">
-          <li><a href="土の子FARM%20SP.dc.html#about" style="font-size:13.5px;letter-spacing:.1em;color:#efe6d2">私たちについて</a></li>
-          <li><a href="土の子FARM%20SP.dc.html#recipe" style="font-size:13.5px;letter-spacing:.1em;color:#efe6d2">旬の野菜</a></li>
-          <li><a href="RecipesSP.dc.html" style="font-size:13.5px;letter-spacing:.1em;color:#efe6d2">レシピ</a></li>
-          <li><a href="#" aria-current="page" style="font-size:13.5px;letter-spacing:.1em;color:#efe6d2">農園ブログ</a></li>
-          <li><a href="土の子FARM%20SP.dc.html#about-farm" style="font-size:13.5px;letter-spacing:.1em;color:#efe6d2">農園とアクセス</a></li>
-        </ul>
-      </nav>
-
-      <div style="display:flex;flex-direction:column;gap:14px">
-        <span style="font-size:11px;font-weight:700;letter-spacing:.22em;color:#8a7a5c">お問い合わせ</span>
-        <dl style="display:grid;grid-template-columns:auto 1fr;gap:10px 18px;margin:0;font-size:13px;line-height:1.9;letter-spacing:.04em">
-          <dt style="color:#8a7a5c;white-space:nowrap">電話</dt>
-          <dd style="margin:0">000-0000-0000</dd>
-          <dt style="color:#8a7a5c;white-space:nowrap">受付</dt>
-          <dd style="margin:0">9:00 – 16:00（水・日 休）</dd>
-          <dt style="color:#8a7a5c;white-space:nowrap">所在地</dt>
-          <dd style="margin:0">〒000-0000<br>（住所をご共有ください）</dd>
-        </dl>
-        <a href="#" style="align-self:flex-start;display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 32px;margin:6px 0 0;border:1px solid #6b5c3e;border-radius:999px;font-size:12px;letter-spacing:.24em;color:#efe6d2;transition:background .25s ease,color .25s ease" style-hover="background:#efe6d2;color:#14100a;border-color:#efe6d2">メールで問い合わせる</a>
-      </div>
-
-      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;border-top:1px solid #3a3020;padding:22px 0 0">
-        <small style="font-size:11px;letter-spacing:.14em;color:#8a7a5c">© 2026 土の子ファーム</small>
-        <div style="display:flex;gap:22px">
-          <a href="#" style="font-size:11px;letter-spacing:.16em;color:#c8bb9e">プライバシーポリシー</a>
+  <footer style="position:relative;z-index:2;margin-top:auto;background:#624826;color:#efe6d2;padding:clamp(64px, 9vw, 104px) 22px 28px">
+    <div style="max-width:1040px;margin:0 auto;display:flex;flex-direction:column;gap:clamp(44px, 6vw, 64px)">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(min(100%, 230px), 1fr));gap:44px clamp(32px, 5vw, 64px);align-items:start">
+        <div style="display:flex;flex-direction:column;align-items:flex-start;gap:22px;min-width:0">
+          <div style="position:relative;width:160px;height:150px">
+            <img src="recipe-assets/logo-white.webp" alt="土の子ファーム" style="display:block;width:100%;height:100%;object-fit:contain">
+          </div>
         </div>
+
+        <nav style="display:flex;flex-direction:column;gap:18px;min-width:0">
+          <span style="font-size:11px;font-weight:700;letter-spacing:.24em;color:#a8987a">MENU</span>
+          <ul style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px">
+            <li><a href="土の子FARM%20SP.dc.html#about-us" style="font-size:14px;letter-spacing:.12em;color:#efe6d2" style-hover="color:#a8987a">私たちについて</a></li>
+            <li><a href="土の子FARM%20SP.dc.html#seasons" style="font-size:14px;letter-spacing:.12em;color:#efe6d2" style-hover="color:#a8987a">四季の野菜</a></li>
+            <li><a href="土の子FARM%20SP.dc.html#recipe" style="font-size:14px;letter-spacing:.12em;color:#efe6d2" style-hover="color:#a8987a">旬の野菜</a></li>
+            <li><a href="RecipesSP.dc.html" style="font-size:14px;letter-spacing:.12em;color:#efe6d2" style-hover="color:#a8987a">レシピ</a></li>
+            <li><a href="#" aria-current="page" style="font-size:14px;letter-spacing:.12em;color:#efe6d2" style-hover="color:#a8987a">農園ブログ</a></li>
+            <li><a href="土の子FARM%20SP.dc.html#about-farm" style="font-size:14px;letter-spacing:.12em;color:#efe6d2" style-hover="color:#a8987a">農園とアクセス</a></li>
+          </ul>
+        </nav>
+
+        <div style="display:flex;flex-direction:column;gap:18px;min-width:0">
+          <span style="font-size:11px;font-weight:700;letter-spacing:.24em;color:#a8987a">お問い合わせ</span>
+          <dl style="display:grid;grid-template-columns:auto 1fr;column-gap:22px;margin:0;font-size:14px;line-height:1.8;letter-spacing:.04em">
+            <dt style="color:#a8987a;white-space:nowrap;padding:12px 0">電話</dt>
+            <dd style="margin:0;padding:12px 0">000-0000-0000</dd>
+            <dt style="color:#a8987a;white-space:nowrap;padding:12px 0">受付</dt>
+            <dd style="margin:0;padding:12px 0">9:00 – 16:00（水・日 休）</dd>
+            <dt style="color:#a8987a;white-space:nowrap;padding:12px 0">所在地</dt>
+            <dd style="margin:0;padding:12px 0">〒000-0000</dd>
+          </dl>
+          <div style="display:flex;padding:6px 0 0">
+            <a href="#" style="display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 32px;border:1px solid #6b5c3e;border-radius:999px;font-size:12.5px;letter-spacing:.22em;color:#efe6d2;transition:background .25s ease,color .25s ease" style-hover="background:#efe6d2;color:#1b1206;border-color:#efe6d2">メールで問い合わせる</a>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;border-top:1px solid #3a3020;padding:22px 0 0">
+        <small style="font-size:11px;letter-spacing:.14em;color:#a8987a">© 2026 土の子ファーム</small>
+        <a href="#" style="font-size:11px;letter-spacing:.16em;color:#a8987a" style-hover="color:#efe6d2">プライバシーポリシー</a>
       </div>
     </div>
   </footer>
